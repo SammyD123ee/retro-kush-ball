@@ -176,9 +176,11 @@ def main() -> None:
     running = True
     while running:
         dt_ms = clock.tick(FPS)
+        print("[FRAME] tick")
 
         # ── One-frame-deferred bip clear ──────────────────────────────────────
         if _bip_clear_next_frame:
+            print(f"[BALL] deferred-clear-frame: {batter.ball_in_play!r} -> None")
             batter.ball_in_play   = None
             _pending_bip_clear    = False
             _bip_clear_next_frame = False
@@ -230,6 +232,7 @@ def main() -> None:
                             pygame.time.set_timer(pygame.USEREVENT,     0)
                             pygame.time.set_timer(pygame.USEREVENT + 1, 0)
                             pitcher.reset()
+                            print(f"[RESET] called from SUM_HALF | at_bat={at_bat.state.name} bip={batter.ball_in_play!r} awaiting={_awaiting_play_result}")
                             batter.reset()
                             batter.dismiss_runner()
                             at_bat.reset()
@@ -238,6 +241,7 @@ def main() -> None:
                             reset_pending         = False
                             _locked_fielder       = None
                             _pending_bip_clear    = False
+                            print(f"[FLAG-WRITE] SUM_HALF: {_awaiting_play_result} -> False")
                             _awaiting_play_result = False
                             _play_resolve_ms      = 0.0
                             _runners_in_motion    = []
@@ -263,6 +267,7 @@ def main() -> None:
                             pygame.time.set_timer(pygame.USEREVENT,     0)
                             pygame.time.set_timer(pygame.USEREVENT + 1, 0)
                             _runners_in_motion    = []
+                            print(f"[FLAG-WRITE] SUM_GAME: {_awaiting_play_result} -> False")
                             _awaiting_play_result = False
                             _play_resolve_ms      = 0.0
                             pci_x = float(plate_pos[0])
@@ -283,6 +288,7 @@ def main() -> None:
                             _apply_side()
                             at_bat.reset()
                             pitcher.reset()
+                            print(f"[RESET] called from GAME_OVER-restart | at_bat={at_bat.state.name} bip={batter.ball_in_play!r} awaiting={_awaiting_play_result}")
                             batter.reset()
                             batter.dismiss_runner()
                             hit_outcome           = None
@@ -290,6 +296,7 @@ def main() -> None:
                             reset_pending         = False
                             _locked_fielder       = None
                             _pending_bip_clear    = False
+                            print(f"[FLAG-WRITE] GAME_OVER-restart: {_awaiting_play_result} -> False")
                             _awaiting_play_result = False
                             _play_resolve_ms      = 0.0
                             _runners_in_motion    = []
@@ -304,6 +311,7 @@ def main() -> None:
                             auto_ready_ms     = 8000.0
                         elif waiting_for_ready and not _runners_in_motion and side == Side.USER_BATTING:
                             waiting_for_ready = False
+
 
                     elif event.key in (pygame.K_RIGHT, pygame.K_d, pygame.K_TAB):
                         hl_index = (hl_index + 1) % len(cycle)
@@ -332,10 +340,12 @@ def main() -> None:
 
             # Inter-pitch reset — count persists
             elif event.type == pygame.USEREVENT:
+                print(f"[TIMER] USEREVENT fired")
                 if paused:
                     pygame.time.set_timer(pygame.USEREVENT, 100, loops=1)
                 else:
                     pitcher.reset()
+                    print(f"[RESET] called from USEREVENT | at_bat={at_bat.state.name} bip={batter.ball_in_play!r} awaiting={_awaiting_play_result}")
                     batter.reset()
                     hit_outcome        = None
                     umpire_call        = None
@@ -350,10 +360,12 @@ def main() -> None:
 
             # At-bat ended — reset count, check game state, maybe switch sides
             elif event.type == pygame.USEREVENT + 1:
+                print(f"[TIMER] USEREVENT+1 fired")
                 if paused:
                     pygame.time.set_timer(pygame.USEREVENT + 1, 100, loops=1)
                 else:
                     pitcher.reset()
+                    print(f"[RESET] called from USEREVENT+1 | at_bat={at_bat.state.name} bip={batter.ball_in_play!r} awaiting={_awaiting_play_result}")
                     batter.reset()
                     batter.dismiss_runner()
                     at_bat.reset()
@@ -362,6 +374,7 @@ def main() -> None:
                     reset_pending         = False
                     _locked_fielder       = None
                     _pending_bip_clear    = False
+                    print(f"[FLAG-WRITE] USEREVENT+1: {_awaiting_play_result} -> False")
                     _awaiting_play_result = False
                     _play_resolve_ms      = 0.0
                     _runners_in_motion    = []
@@ -436,14 +449,18 @@ def main() -> None:
                         _pdy     = abs(_by - pci_y)
                         if _pdx > _hw or _pdy > _hh:                 # whiff
                             at_bat.add_strike()
+                            print(f"[FLAG-READ] whiff-check = {_awaiting_play_result}")
                             if _awaiting_play_result:
                                 _pending_bip_clear = True
                             else:
+                                print(f"[BALL] whiff: {batter.ball_in_play!r} -> None")
                                 batter.ball_in_play = None
                         elif _pdx > _hw - _PCI_GOOD_TOL or _pdy > _hh - _PCI_GOOD_TOL:
+                            print(f"[FLAG-READ] weak-contact-check = {_awaiting_play_result}")
                             if _awaiting_play_result:
                                 _pending_bip_clear = True
                             else:
+                                print(f"[BALL] weak-contact: {batter.ball_in_play!r} -> None")
                                 batter.ball_in_play = None
                             if batter.result == SwingResult.FOUL:     # weak foul
                                 at_bat.add_foul()
@@ -469,14 +486,18 @@ def main() -> None:
                             _cx = abs(pitcher.crossing_x)
                             if _cx > 18:
                                 at_bat.add_strike()
+                                print(f"[FLAG-READ] cpu-cx>18-check = {_awaiting_play_result}")
                                 if _awaiting_play_result or any(f._freeze_ball is not None for f in fielders.values()):
                                     _pending_bip_clear = True
                                 else:
+                                    print(f"[BALL] cpu-cx>18: {batter.ball_in_play!r} -> None")
                                     batter.ball_in_play = None
                             elif _cx > _STRIKE_ZONE_HALF:
+                                print(f"[FLAG-READ] cpu-cx>zone-check = {_awaiting_play_result}")
                                 if _awaiting_play_result or any(f._freeze_ball is not None for f in fielders.values()):
                                     _pending_bip_clear = True
                                 else:
+                                    print(f"[BALL] cpu-cx>zone: {batter.ball_in_play!r} -> None")
                                     batter.ball_in_play = None
                                 _r = random.choices(
                                     ["OUT",  "SINGLE", "FOUL", "DOUBLE", "TRIPLE", "HOMERUN"],
@@ -503,6 +524,7 @@ def main() -> None:
                         run_flash_ms = 1200.0
                 elif at_bat.state == AtBatState.IN_PLAY:
                     if side == Side.USER_BATTING and batter.ball_in_play is not None:
+                        print(f"[FLAG-WRITE] IN_PLAY user-batting: {_awaiting_play_result} -> True")
                         _awaiting_play_result = True
                         _play_resolve_ms      = 0.0
                         _runners_in_motion    = runners_for_hit("SINGLE", gs.bases, _base_positions)
@@ -521,15 +543,15 @@ def main() -> None:
                                 run_flash_n  = delta
                                 run_flash_ms = 1200.0
 
+                print(f"[FLAG-READ] timer-schedule-check = {_awaiting_play_result}")
                 if not _awaiting_play_result:
                     delay = 1500 if at_bat.state in (
                         AtBatState.STRIKEOUT, AtBatState.WALK, AtBatState.IN_PLAY
                     ) else 800
-                    pygame.time.set_timer(
-                        pygame.USEREVENT + 1 if at_bat.state != AtBatState.ACTIVE
-                        else pygame.USEREVENT,
-                        delay, loops=1,
-                    )
+                    _timer_ev = pygame.USEREVENT + 1 if at_bat.state != AtBatState.ACTIVE else pygame.USEREVENT
+                    _timer_name = "USEREVENT+1" if _timer_ev == pygame.USEREVENT + 1 else "USEREVENT"
+                    pygame.time.set_timer(_timer_ev, delay, loops=1)
+                    print(f"[TIMER] {_timer_name} scheduled {delay}ms  (at_bat={at_bat.state.name})")
 
             # ── Ball-in-play physics and fielder pursuit ──────────────────────
             if batter.ball_in_play is not None and batter.ball_in_play.caught_by is None:
@@ -585,11 +607,14 @@ def main() -> None:
                 _lf.try_catch(_bip)
             for _f in fielders.values():
                 _f.update_confirm(dt_ms)
+            print(f"[FLAG-READ] deferred-flush-check = {_awaiting_play_result}")
             if _pending_bip_clear and not _awaiting_play_result and all(f._freeze_ball is None for f in fielders.values()):
+                print(f"[BALL] deferred-flush: {batter.ball_in_play!r} -> None")
                 batter.ball_in_play = None
                 _pending_bip_clear  = False
 
             # ── Emergent play resolution (user batting only) ──────────────────
+            print(f"[FLAG-READ] emergent-block-check = {_awaiting_play_result}")
             if _awaiting_play_result:
                 _play_resolve_ms += dt_ms
                 _bip = batter.ball_in_play
@@ -598,6 +623,7 @@ def main() -> None:
                     if _bip.caught_by is None and _bd >= _fence_r:
                         # Fence boundary — HR if airborne, ground rule double if rolling
                         if _bip.airborne:
+                            print(f"[FLAG-WRITE] HOMERUN: {_awaiting_play_result} -> False")
                             _awaiting_play_result = False
                             hit_outcome        = "HOMERUN"
                             _runners_in_motion = runners_for_hit("HOMERUN", gs.bases, _base_positions)
@@ -608,8 +634,10 @@ def main() -> None:
                                 run_flash_n  = delta
                                 run_flash_ms = 1200.0
                             pygame.time.set_timer(pygame.USEREVENT + 1, 1500, loops=1)
+                            print(f"[TIMER] USEREVENT+1 scheduled 1500ms  (HOMERUN)")
                         else:
                             # Ground rule double — ball rolled over the fence
+                            print(f"[FLAG-WRITE] GRD_DOUBLE: {_awaiting_play_result} -> False")
                             _awaiting_play_result = False
                             hit_outcome        = "GRD_DOUBLE"
                             _runners_in_motion = runners_for_hit("DOUBLE", gs.bases, _base_positions)
@@ -622,15 +650,18 @@ def main() -> None:
                             for _f in fielders.values():
                                 _f.reset()
                             pygame.time.set_timer(pygame.USEREVENT + 1, 1500, loops=1)
+                            print(f"[TIMER] USEREVENT+1 scheduled 1500ms  (GRD_DOUBLE)")
                     elif (_bip.caught_by is not None
                           and _bip.caught_airborne
                           and _bip.throw_target is None):
                         # Fly out — fielder caught ball in the air; caught_by required
+                        print(f"[FLAG-WRITE] FLY-OUT: {_awaiting_play_result} -> False")
                         _awaiting_play_result = False
                         hit_outcome           = "OUT"
                         _runners_in_motion    = []
                         gs.record_out()
                         pygame.time.set_timer(pygame.USEREVENT + 1, 1500, loops=1)
+                        print(f"[TIMER] USEREVENT+1 scheduled 1500ms  (FLY-OUT)")
                     elif (_bip.caught_by is not None
                           and not _bip.caught_airborne
                           and _bip.throw_target is None):
@@ -663,6 +694,7 @@ def main() -> None:
                             )
                             if _runner is not None and not _runner.arrived:
                                 # Throw beat runner — OUT; caught_by is not None (guard above)
+                                print(f"[FLAG-WRITE] THROW-OUT: {_awaiting_play_result} -> False")
                                 _awaiting_play_result = False
                                 hit_outcome           = "OUT"
                                 _runners_in_motion    = [
@@ -670,6 +702,7 @@ def main() -> None:
                                 ]
                                 gs.record_out()
                                 pygame.time.set_timer(pygame.USEREVENT + 1, 1500, loops=1)
+                                print(f"[TIMER] USEREVENT+1 scheduled 1500ms  (THROW-OUT)")
                             else:
                                 # Runner beat throw (or nobody at that base) — SAFE
                                 _bd2 = math.hypot(
@@ -679,6 +712,7 @@ def main() -> None:
                                     _hit_type = "TRIPLE" if abs(_bip.timing_t - 0.5) <= 0.15 else "DOUBLE"
                                 else:
                                     _hit_type = "SINGLE"
+                                print(f"[FLAG-WRITE] THROW-SAFE ({_hit_type}): {_awaiting_play_result} -> False")
                                 _awaiting_play_result = False
                                 hit_outcome           = _hit_type
                                 pre = gs.away_score + gs.home_score
@@ -688,9 +722,12 @@ def main() -> None:
                                     run_flash_n  = delta
                                     run_flash_ms = 1200.0
                                 pygame.time.set_timer(pygame.USEREVENT + 1, 1500, loops=1)
+                                print(f"[TIMER] USEREVENT+1 scheduled 1500ms  (THROW-SAFE {_hit_type})")
                     # else: caught_by is None and ball is in play — wait for fielder to catch
                 # Safety timeout — force SAFE/SINGLE after 5 s
+                print(f"[FLAG-READ] safety-timeout-check = {_awaiting_play_result}")
                 if _play_resolve_ms >= 5000.0 and _awaiting_play_result:
+                    print(f"[FLAG-WRITE] SAFETY-TIMEOUT: {_awaiting_play_result} -> False")
                     _awaiting_play_result = False
                     hit_outcome           = "SINGLE"
                     pre = gs.away_score + gs.home_score
@@ -700,8 +737,10 @@ def main() -> None:
                         run_flash_n  = delta
                         run_flash_ms = 1200.0
                     pygame.time.set_timer(pygame.USEREVENT + 1, 1500, loops=1)
+                    print(f"[TIMER] USEREVENT+1 scheduled 1500ms  (SAFETY-TIMEOUT)")
 
                 # Flush any deferred bip clear — defer one more frame so ball draws this frame
+                print(f"[FLAG-READ] post-resolution-flush-check = {_awaiting_play_result}")
                 if not _awaiting_play_result and _pending_bip_clear:
                     _bip_clear_next_frame = True
 

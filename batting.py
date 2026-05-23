@@ -184,6 +184,7 @@ class Batter:
         self._contact_frac = None
         self._hit_pos      = None
         self._hit_vel      = None
+        print(f"[BALL] Batter.reset: {self.ball_in_play!r} -> None")
         self.ball_in_play  = None
 
     # ── Internal ──────────────────────────────────────────────────────────────
@@ -232,6 +233,7 @@ class Batter:
         self._hit_vel = direction * HIT_SPEED
 
         if self.result == SwingResult.HIT:
+            print(f"[BALL] _resolve_contact: {self.ball_in_play!r} -> <new BattedBall>")
             self.ball_in_play = BattedBall()
             self.ball_in_play.launch(
                 self._swing_type.name, t, angle_deg,

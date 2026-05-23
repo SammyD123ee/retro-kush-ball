@@ -52,6 +52,7 @@ class AtBat:
             return
         self.balls += 1
         if self.balls >= 4:
+            print(f"[STATE] {self.state.name} -> WALK  (add_ball)")
             self.state = AtBatState.WALK
 
     def add_strike(self) -> None:
@@ -60,6 +61,7 @@ class AtBat:
             return
         self.strikes += 1
         if self.strikes >= 3:
+            print(f"[STATE] {self.state.name} -> STRIKEOUT  (add_strike)")
             self.state = AtBatState.STRIKEOUT
 
     def add_foul(self) -> None:
@@ -77,10 +79,12 @@ class AtBat:
     def register_in_play(self) -> None:
         """Mark fair contact; transitions state to IN_PLAY."""
         if self.state == AtBatState.ACTIVE:
+            print(f"[STATE] {self.state.name} -> IN_PLAY  (register_in_play)")
             self.state = AtBatState.IN_PLAY
 
     def reset(self) -> None:
         """Return to 0-0 ACTIVE for the next at-bat."""
+        print(f"[STATE] {self.state.name} -> ACTIVE  (reset)")
         self.balls   = 0
         self.strikes = 0
         self.state   = AtBatState.ACTIVE
