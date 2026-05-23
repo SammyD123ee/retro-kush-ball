@@ -332,9 +332,7 @@ def main() -> None:
 
             # Inter-pitch reset — count persists
             elif event.type == pygame.USEREVENT:
-                if _awaiting_play_result:
-                    pygame.time.set_timer(pygame.USEREVENT, 500, loops=1)
-                elif paused:
+                if paused:
                     pygame.time.set_timer(pygame.USEREVENT, 100, loops=1)
                 else:
                     pitcher.reset()
@@ -352,9 +350,7 @@ def main() -> None:
 
             # At-bat ended — reset count, check game state, maybe switch sides
             elif event.type == pygame.USEREVENT + 1:
-                if _awaiting_play_result:
-                    pygame.time.set_timer(pygame.USEREVENT + 1, 500, loops=1)
-                elif paused:
+                if paused:
                     pygame.time.set_timer(pygame.USEREVENT + 1, 100, loops=1)
                 else:
                     pitcher.reset()
@@ -391,15 +387,7 @@ def main() -> None:
             pitcher.update(dt_ms)
             if pitcher.state == PitchState.IN_FLIGHT:
                 batter.arm()
-            _pre_bip = batter.ball_in_play
             batter.update(dt_ms, pitcher.ball_pos)
-            if (side == Side.USER_BATTING
-                    and _pre_bip is None
-                    and batter.ball_in_play is not None
-                    and not _awaiting_play_result):
-                _awaiting_play_result = True
-                _play_resolve_ms      = 0.0
-                _runners_in_motion    = runners_for_hit("SINGLE", gs.bases, _base_positions)
 
             if run_flash_ms > 0:
                 run_flash_ms -= dt_ms
@@ -453,11 +441,10 @@ def main() -> None:
                             else:
                                 batter.ball_in_play = None
                         elif _pdx > _hw - _PCI_GOOD_TOL or _pdy > _hh - _PCI_GOOD_TOL:
-                            # Weak contact always resolves probabilistically — kill the ball
-                            # and clear the emergent flag so the fielder block is skipped.
-                            batter.ball_in_play  = None
-                            _pending_bip_clear   = False
-                            _awaiting_play_result = False
+                            if _awaiting_play_result:
+                                _pending_bip_clear = True
+                            else:
+                                batter.ball_in_play = None
                             if batter.result == SwingResult.FOUL:     # weak foul
                                 at_bat.add_foul()
                             else:                                      # weak hit
@@ -622,35 +609,19 @@ def main() -> None:
                                 run_flash_ms = 1200.0
                             pygame.time.set_timer(pygame.USEREVENT + 1, 1500, loops=1)
                         else:
-                            # Rolling ball reaches fence — 25% goes over (GRD_DOUBLE),
-                            # 75% bounces back and stays live for fielders.
-                            if random.random() < 0.25:
-                                # Ground rule double — ball bounced over the fence
-                                _awaiting_play_result = False
-                                hit_outcome        = "GRD_DOUBLE"
-                                _runners_in_motion = runners_for_hit("DOUBLE", gs.bases, _base_positions)
-                                pre = gs.away_score + gs.home_score
-                                gs.record_hit("DOUBLE")
-                                delta = (gs.away_score + gs.home_score) - pre
-                                if delta > 0:
-                                    run_flash_n  = delta
-                                    run_flash_ms = 1200.0
-                                for _f in fielders.values():
-                                    _f.reset()
-                                pygame.time.set_timer(pygame.USEREVENT + 1, 1500, loops=1)
-                            else:
-                                # Ball bounces off the wall — reverse radial velocity component
-                                # and nudge back inside the fence so it doesn't re-trigger.
-                                _to_center = pygame.math.Vector2(
-                                    _mound_x - _bip.pos.x, _mound_y - _bip.pos.y
-                                ).normalize()
-                                _radial = _bip.vel.dot(_to_center)
-                                # Only bounce if moving away from center (into the wall)
-                                if _radial < 0:
-                                    _bip.vel += _to_center * (-2.0 * _radial) * 0.55
-                                _scale = (_fence_r - 4.0) / _bd
-                                _bip.pos.x = _mound_x + (_bip.pos.x - _mound_x) * _scale
-                                _bip.pos.y = _mound_y + (_bip.pos.y - _mound_y) * _scale
+                            # Ground rule double — ball rolled over the fence
+                            _awaiting_play_result = False
+                            hit_outcome        = "GRD_DOUBLE"
+                            _runners_in_motion = runners_for_hit("DOUBLE", gs.bases, _base_positions)
+                            pre = gs.away_score + gs.home_score
+                            gs.record_hit("DOUBLE")
+                            delta = (gs.away_score + gs.home_score) - pre
+                            if delta > 0:
+                                run_flash_n  = delta
+                                run_flash_ms = 1200.0
+                            for _f in fielders.values():
+                                _f.reset()
+                            pygame.time.set_timer(pygame.USEREVENT + 1, 1500, loops=1)
                     elif (_bip.caught_by is not None
                           and _bip.caught_airborne
                           and _bip.throw_target is None):
