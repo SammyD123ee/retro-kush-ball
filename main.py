@@ -176,7 +176,6 @@ def main() -> None:
     running = True
     while running:
         dt_ms = clock.tick(FPS)
-        print("[FRAME] tick")
 
         # ── One-frame-deferred bip clear ──────────────────────────────────────
         if _bip_clear_next_frame:
