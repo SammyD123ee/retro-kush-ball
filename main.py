@@ -458,7 +458,7 @@ def main() -> None:
                             print(f"[FLAG-READ] weak-contact-check = {_awaiting_play_result}")
                             if _awaiting_play_result:
                                 _pending_bip_clear = True
-                            else:
+                            elif batter.result != SwingResult.HIT:
                                 print(f"[BALL] weak-contact: {batter.ball_in_play!r} -> None")
                                 batter.ball_in_play = None
                             if batter.result == SwingResult.FOUL:     # weak foul
