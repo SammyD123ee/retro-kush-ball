@@ -682,6 +682,10 @@ def main() -> None:
                                     _hit_type = "SINGLE"
                                 _awaiting_play_result = False
                                 hit_outcome           = _hit_type
+                                if _hit_type != "SINGLE":
+                                    _runners_in_motion = runners_for_hit(
+                                        _hit_type, gs.bases, _base_positions
+                                    )
                                 pre = gs.away_score + gs.home_score
                                 gs.record_hit(_hit_type)
                                 delta = (gs.away_score + gs.home_score) - pre
@@ -709,6 +713,17 @@ def main() -> None:
             if _runners_in_motion:
                 for _r in _runners_in_motion:
                     _r.update(dt_ms, _base_positions)
+                # Commit arriving runners to gs.bases.
+                # Sets first, then clears — excluding any from-base that another
+                # arriving runner is simultaneously moving into.
+                _arriving = [r for r in _runners_in_motion if r.arrived]
+                if _arriving:
+                    _arrive_to   = {r.to_base   for r in _arriving if 1 <= r.to_base   <= 3}
+                    _arrive_from = {r.from_base  for r in _arriving if 1 <= r.from_base <= 3}
+                    for _b in _arrive_to:
+                        gs.bases[_b - 1] = True
+                    for _b in (_arrive_from - _arrive_to):
+                        gs.bases[_b - 1] = False
                 _runners_in_motion = [_r for _r in _runners_in_motion if not _r.arrived]
 
         if side_msg and pitcher.state != PitchState.IDLE:
