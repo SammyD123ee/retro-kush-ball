@@ -871,6 +871,13 @@ def main() -> None:
         if waiting_for_ready and not _runners_in_motion and side == Side.USER_BATTING:
             _draw_ready_prompt(screen, plate_pos, font_big)
 
+        if (side == Side.USER_PITCHING
+                and pitcher.state == PitchState.IDLE
+                and gs.phase == Phase.PLAYING
+                and at_bat.state == AtBatState.ACTIVE
+                and not _runners_in_motion):
+            _draw_pitch_prompt(screen, mound_pos, font_big)
+
         if paused:
             _draw_pause_menu(screen, menu_cursor, menu_submode, menu_sim_log,
                              menu_half_lbl, gs, font_small, font_big)
@@ -1096,6 +1103,22 @@ def _draw_ready_prompt(screen: pygame.Surface,
     px, py = plate_pos
     x   = px - tw // 2
     y   = py - 58
+    pad = 8
+    bg  = pygame.Surface((tw + pad * 2, th + pad), pygame.SRCALPHA)
+    bg.fill((0, 0, 0, 160))
+    screen.blit(bg,   (x - pad, y - pad // 2))
+    screen.blit(surf, (x, y))
+
+
+def _draw_pitch_prompt(screen: pygame.Surface,
+                       mound_pos: tuple,
+                       font: pygame.font.Font) -> None:
+    text = "PRESS SPACE TO PITCH"
+    surf = font.render(text, False, (255, 216, 0))
+    tw, th = surf.get_size()
+    mx, my = mound_pos
+    x   = mx - tw // 2
+    y   = my - 36
     pad = 8
     bg  = pygame.Surface((tw + pad * 2, th + pad), pygame.SRCALPHA)
     bg.fill((0, 0, 0, 160))
