@@ -234,16 +234,13 @@ def main() -> None:
                             batter.dismiss_runner()
                             at_bat.reset()
                             hit_outcome           = None
-                            print(f"[OUTCOME] SUM_HALF-reset = {hit_outcome}")
                             umpire_call           = None
                             reset_pending         = False
                             _locked_fielder       = None
                             _pending_bip_clear    = False
                             _awaiting_play_result = False
-                            print(f"[FLAG] SUM_HALF-reset = {_awaiting_play_result}")
                             _play_resolve_ms      = 0.0
                             _runners_in_motion    = []
-                            print(f"[RUNNERS] SUM_HALF-reset count=0 details=[]")
                             for _f in fielders.values():
                                 _f.reset()
                             if gs.phase == Phase.HALF_OVER:
@@ -266,9 +263,7 @@ def main() -> None:
                             pygame.time.set_timer(pygame.USEREVENT,     0)
                             pygame.time.set_timer(pygame.USEREVENT + 1, 0)
                             _runners_in_motion    = []
-                            print(f"[RUNNERS] SUM_GAME-reset count=0 details=[]")
                             _awaiting_play_result = False
-                            print(f"[FLAG] SUM_GAME-reset = {_awaiting_play_result}")
                             _play_resolve_ms      = 0.0
                             pci_x = float(plate_pos[0])
                             pci_y = float(plate_pos[1])
@@ -291,16 +286,13 @@ def main() -> None:
                             batter.reset()
                             batter.dismiss_runner()
                             hit_outcome           = None
-                            print(f"[OUTCOME] GAME_OVER-reset = {hit_outcome}")
                             umpire_call           = None
                             reset_pending         = False
                             _locked_fielder       = None
                             _pending_bip_clear    = False
                             _awaiting_play_result = False
-                            print(f"[FLAG] GAME_OVER-reset = {_awaiting_play_result}")
                             _play_resolve_ms      = 0.0
                             _runners_in_motion    = []
-                            print(f"[RUNNERS] GAME_OVER-reset count=0 details=[]")
                             run_flash_ms    = 0.0
                             for _f in fielders.values():
                                 _f.reset()
@@ -347,7 +339,6 @@ def main() -> None:
                     pitcher.reset()
                     batter.reset()
                     hit_outcome        = None
-                    print(f"[OUTCOME] USEREVENT-reset = {hit_outcome}")
                     umpire_call        = None
                     reset_pending      = False
                     _locked_fielder    = None
@@ -368,16 +359,13 @@ def main() -> None:
                     batter.dismiss_runner()
                     at_bat.reset()
                     hit_outcome           = None
-                    print(f"[OUTCOME] USEREVENT+1-reset = {hit_outcome}")
                     umpire_call           = None
                     reset_pending         = False
                     _locked_fielder       = None
                     _pending_bip_clear    = False
                     _awaiting_play_result = False
-                    print(f"[FLAG] USEREVENT+1-reset = {_awaiting_play_result}")
                     _play_resolve_ms      = 0.0
                     _runners_in_motion    = []
-                    print(f"[RUNNERS] USEREVENT+1-reset count=0 details=[]")
                     for _f in fielders.values():
                         _f.reset()
 
@@ -469,7 +457,6 @@ def main() -> None:
                                     at_bat.add_foul()
                                 else:
                                     hit_outcome = _wr
-                                    print(f"[OUTCOME] weak-hit-user = {hit_outcome}")
                                     if _wr == "OUT":
                                         batter.ball_in_play = None
                                     at_bat.register_in_play()
@@ -502,23 +489,17 @@ def main() -> None:
                                     at_bat.add_foul()
                                 else:
                                     hit_outcome = _r
-                                    print(f"[OUTCOME] weak-hit-cpu = {hit_outcome}")
                                     at_bat.register_in_play()
                             else:
                                 at_bat.register_in_play()
 
                 # Resolve game-state consequences; capture runs scored
                 if at_bat.state == AtBatState.STRIKEOUT:
-                    print(f"[RECORD] record_out(strikeout) bases_before={gs.bases}")
                     gs.record_out()
-                    print(f"[RECORD] record_out(strikeout) bases_after={gs.bases}")
                 elif at_bat.state == AtBatState.WALK:
                     pre = gs.away_score + gs.home_score
                     _runners_in_motion = runners_for_hit("WALK", gs.bases, _base_positions)
-                    print(f"[RUNNERS] walk count={len(_runners_in_motion)} details={[(r.from_base, r.to_base) for r in _runners_in_motion]}")
-                    print(f"[RECORD] record_walk() bases_before={gs.bases}")
                     gs.record_walk()
-                    print(f"[RECORD] record_walk() bases_after={gs.bases}")
                     delta = (gs.away_score + gs.home_score) - pre
                     if delta > 0:
                         run_flash_n  = delta
@@ -526,26 +507,18 @@ def main() -> None:
                 elif at_bat.state == AtBatState.IN_PLAY:
                     if side == Side.USER_BATTING and batter.ball_in_play is not None:
                         _awaiting_play_result = True
-                        print(f"[FLAG] IN_PLAY = {_awaiting_play_result}")
                         _play_resolve_ms      = 0.0
                         _runners_in_motion    = runners_for_hit("SINGLE", gs.bases, _base_positions)
-                        print(f"[RUNNERS] IN_PLAY-placeholder count={len(_runners_in_motion)} details={[(r.from_base, r.to_base) for r in _runners_in_motion]}")
                     else:
                         if hit_outcome is None:
                             _outcomes, _weights = _HIT_TABLES[batter.swing_type.name]
                             hit_outcome = random.choices(_outcomes, _weights)[0]
-                            print(f"[OUTCOME] cpu-in-play = {hit_outcome}")
                         if hit_outcome == "OUT":
-                            print(f"[RECORD] record_out(cpu-in-play) bases_before={gs.bases}")
                             gs.record_out()
-                            print(f"[RECORD] record_out(cpu-in-play) bases_after={gs.bases}")
                         else:
                             pre = gs.away_score + gs.home_score
                             _runners_in_motion = runners_for_hit(hit_outcome, gs.bases, _base_positions)
-                            print(f"[RUNNERS] cpu-in-play count={len(_runners_in_motion)} details={[(r.from_base, r.to_base) for r in _runners_in_motion]}")
-                            print(f"[RECORD] record_hit(cpu={hit_outcome}) bases_before={gs.bases}")
                             gs.record_hit(hit_outcome)
-                            print(f"[RECORD] record_hit(cpu={hit_outcome}) bases_after={gs.bases}")
                             delta = (gs.away_score + gs.home_score) - pre
                             if delta > 0:
                                 run_flash_n  = delta
@@ -629,15 +602,10 @@ def main() -> None:
                         # Fence boundary — HR if airborne, ground rule double if rolling
                         if _bip.airborne:
                             _awaiting_play_result = False
-                            print(f"[FLAG] fence-hr = {_awaiting_play_result}")
                             hit_outcome        = "HOMERUN"
-                            print(f"[OUTCOME] fence-hr = {hit_outcome}")
                             _runners_in_motion = runners_for_hit("HOMERUN", gs.bases, _base_positions)
-                            print(f"[RUNNERS] fence-hr count={len(_runners_in_motion)} details={[(r.from_base, r.to_base) for r in _runners_in_motion]}")
                             pre = gs.away_score + gs.home_score
-                            print(f"[RECORD] record_hit('HOMERUN') bases_before={gs.bases}")
                             gs.record_hit("HOMERUN")
-                            print(f"[RECORD] record_hit('HOMERUN') bases_after={gs.bases}")
                             delta = (gs.away_score + gs.home_score) - pre
                             if delta > 0:
                                 run_flash_n  = delta
@@ -646,15 +614,10 @@ def main() -> None:
                         else:
                             # Ground rule double — ball rolled over the fence
                             _awaiting_play_result = False
-                            print(f"[FLAG] grd-double = {_awaiting_play_result}")
                             hit_outcome        = "GRD_DOUBLE"
-                            print(f"[OUTCOME] grd-double = {hit_outcome}")
                             _runners_in_motion = runners_for_hit("DOUBLE", gs.bases, _base_positions)
-                            print(f"[RUNNERS] grd-double count={len(_runners_in_motion)} details={[(r.from_base, r.to_base) for r in _runners_in_motion]}")
                             pre = gs.away_score + gs.home_score
-                            print(f"[RECORD] record_hit('DOUBLE',grd) bases_before={gs.bases}")
                             gs.record_hit("DOUBLE")
-                            print(f"[RECORD] record_hit('DOUBLE',grd) bases_after={gs.bases}")
                             delta = (gs.away_score + gs.home_score) - pre
                             if delta > 0:
                                 run_flash_n  = delta
@@ -667,14 +630,9 @@ def main() -> None:
                           and _bip.throw_target is None):
                         # Fly out — fielder caught ball in the air; caught_by required
                         _awaiting_play_result = False
-                        print(f"[FLAG] fly-out = {_awaiting_play_result}")
                         hit_outcome           = "OUT"
-                        print(f"[OUTCOME] fly-out = {hit_outcome}")
                         _runners_in_motion    = []
-                        print(f"[RUNNERS] fly-out count=0 details=[]")
-                        print(f"[RECORD] record_out(fly-out) bases_before={gs.bases}")
                         gs.record_out()
-                        print(f"[RECORD] record_out(fly-out) bases_after={gs.bases}")
                         pygame.time.set_timer(pygame.USEREVENT + 1, 1500, loops=1)
                     elif (_bip.caught_by is not None
                           and not _bip.caught_airborne
@@ -706,20 +664,14 @@ def main() -> None:
                             _runner = next(
                                 (r for r in _runners_in_motion if r.to_base == _tgt), None
                             )
-                            print(f"[THROW] target={_tgt} found_runner={f'{_runner.from_base}→{_runner.to_base}' if _runner is not None else None}")
                             if _runner is not None and not _runner.arrived:
                                 # Throw beat runner — OUT; caught_by is not None (guard above)
                                 _awaiting_play_result = False
-                                print(f"[FLAG] throw-out = {_awaiting_play_result}")
                                 hit_outcome           = "OUT"
-                                print(f"[OUTCOME] throw-out = {hit_outcome}")
                                 _runners_in_motion    = [
                                     r for r in _runners_in_motion if r is not _runner
                                 ]
-                                print(f"[RUNNERS] throw-out count={len(_runners_in_motion)} details={[(r.from_base, r.to_base) for r in _runners_in_motion]}")
-                                print(f"[RECORD] record_out(throw-out) bases_before={gs.bases}")
                                 gs.record_out()
-                                print(f"[RECORD] record_out(throw-out) bases_after={gs.bases}")
                                 pygame.time.set_timer(pygame.USEREVENT + 1, 1500, loops=1)
                             else:
                                 # Runner beat throw (or nobody at that base) — SAFE
@@ -730,20 +682,14 @@ def main() -> None:
                                     _hit_type = "TRIPLE" if abs(_bip.timing_t - 0.5) <= 0.15 else "DOUBLE"
                                 else:
                                     _hit_type = "SINGLE"
-                                print(f"[SAFE-BRANCH] _hit_type={_hit_type} _bd2_pos=({round(_bip.pos.x)},{round(_bip.pos.y)})")
                                 _awaiting_play_result = False
-                                print(f"[FLAG] safe-branch = {_awaiting_play_result}")
                                 hit_outcome           = _hit_type
-                                print(f"[OUTCOME] safe-branch = {hit_outcome}")
                                 if _hit_type != "SINGLE":
                                     _runners_in_motion = runners_for_hit(
                                         _hit_type, gs.bases, _base_positions
                                     )
-                                    print(f"[RUNNERS] safe-branch count={len(_runners_in_motion)} details={[(r.from_base, r.to_base) for r in _runners_in_motion]}")
                                 pre = gs.away_score + gs.home_score
-                                print(f"[RECORD] record_hit(safe={_hit_type}) bases_before={gs.bases}")
                                 gs.record_hit(_hit_type)
-                                print(f"[RECORD] record_hit(safe={_hit_type}) bases_after={gs.bases}")
                                 delta = (gs.away_score + gs.home_score) - pre
                                 if delta > 0:
                                     run_flash_n  = delta
@@ -753,13 +699,9 @@ def main() -> None:
                 # Safety timeout — force SAFE/SINGLE after 5 s
                 if _play_resolve_ms >= 5000.0 and _awaiting_play_result:
                     _awaiting_play_result = False
-                    print(f"[FLAG] timeout = {_awaiting_play_result}")
                     hit_outcome           = "SINGLE"
-                    print(f"[OUTCOME] timeout = {hit_outcome}")
                     pre = gs.away_score + gs.home_score
-                    print(f"[RECORD] record_hit('SINGLE',timeout) bases_before={gs.bases}")
                     gs.record_hit("SINGLE")
-                    print(f"[RECORD] record_hit('SINGLE',timeout) bases_after={gs.bases}")
                     delta = (gs.away_score + gs.home_score) - pre
                     if delta > 0:
                         run_flash_n  = delta
@@ -785,7 +727,6 @@ def main() -> None:
                     for _b in (_arrive_from - _arrive_to):
                         gs.bases[_b - 1] = False
                 _runners_in_motion = [_r for _r in _runners_in_motion if not _r.arrived]
-                print(f"[RUNNERS] commit-on-arrival count={len(_runners_in_motion)} details={[(r.from_base, r.to_base) for r in _runners_in_motion]}")
 
         if side_msg and pitcher.state != PitchState.IDLE:
             side_msg = None
